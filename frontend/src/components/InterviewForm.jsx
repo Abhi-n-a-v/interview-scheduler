@@ -1,179 +1,242 @@
-import {useState,useEffect} from "react";
+import { useState, useEffect } from "react";
 import api from "../api/axios";
 
-function InterviewForm({interview,onSuccess}) {
-    const [candidates,setCandidates] = useState([]);
-    
-    const [formData,setFormData] = useState({
-        candidate:"",
-        interviewer:"",
-        interview_date:"",
-        interview_time:"",
-        interview_duration:"",
-        status:"Scheduled",
-        notes:"",
+function InterviewForm({ interview, onSuccess }) {
+    const [candidates, setCandidates] = useState([]);
+
+    const [formData, setFormData] = useState({
+        candidate: "",
+        interviewer: "",
+        interview_date: "",
+        interview_time: "",
+        interview_duration: "",
+        status: "Scheduled",
+        notes: "",
     });
 
-    useEffect(() =>{
+    useEffect(() => {
         fetchCandidates();
-        
-        if(interview){
+
+        if (interview) {
             setFormData({
-                candidate:interview.candidate,
-                interviewer:interview.interviewer,
-                interview_date:interview.interview_date,
-                interview_time:interview.interview_time,
-                status:interview.status,
-                notes:interview.notes,
+                candidate: interview.candidate,
+                interviewer: interview.interviewer,
+                interview_date: interview.interview_date,
+                interview_time: interview.interview_time,
+                interview_duration: interview.interview_duration,
+                status: interview.status,
+                notes: interview.notes,
             });
         }
-    },[interview]);
+    }, [interview]);
 
-    const fetchCandidates =async () =>{
-        try{
-            const response =await api.get("candidates/");
+    const fetchCandidates = async () => {
+        try {
+            const response = await api.get("candidates/");
             setCandidates(response.data.results);
         }
-        catch(error){
+        catch (error) {
             console.error(error);
         }
     };
 
-    const handleChange=(e) =>{
+    const handleChange = (e) => {
         setFormData({
             ...formData,
-            [e.target.name]:e.target.value,
+            [e.target.name]: e.target.value,
         });
     };
 
-    const handleSubmit = async(e) =>{
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        try{
-            if(interview){
+        try {
+            if (interview) {
                 await api.put(
                     `interviews/${interview.id}/`,
                     formData
                 );
-            }else{
+            } else {
                 await api.post(
                     "interviews/",
                     formData
                 );
             }
-            
+
             onSuccess();
         }
-        catch(error){
-            console.log("Status:",error.response?.status);
-            console.log("Validation:",error.response?.data);
-            console.error(error);
+        catch (error) {
+            console.log("Status:", error.response?.status);
+            console.log(error.response?.data.non_field_errors);
+            console.log(error.response?.data);
+            
             alert("unable to schedule interview");
 
         }
     };
 
-    return(
+    return (
         <form
             onSubmit={handleSubmit}
-            className="space-y"
+            className="space-y-5"
         >
-            <h2 className="text-2xl font-bold">
-                {interview ? "Edit Interview": "Schedule Interview"}
+            <div>
+                <h2 className="text-2xl font-bold text-gray-800">
+                    {interview ? "Edit Interview" : "Schedule Interview"}
 
-            </h2>
+                </h2>
 
-            <select
-                name="candidate"
-                value={formData.candidate}
-                onChange={handleChange}
-                className="w-full border rounded-lg p-3"
-                required
-            >    
-                <option value="">
-                    Select Candidate
-                </option>
+                <p className="text-gray-500 mt-1">
+                    Fill in the Interview details below
 
-                {candidates.map(candidate =>(
-                    <option
-                        key={candidate.id}
-                        value={candidate.id}
-                    >
-                        {candidate.name}
-                    </option>
-                ))}
+                </p>
 
-            </select>
+            </div>
 
-        <input
-            type="text"
-            name="interviewer"
-            placeholder="Interviewer"
-            value={formData.interviewer}
-            onChange={handleChange}
-            className="w-full border rounded-lg p-3"
-            required
-        />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-        <input
-            type="date"
-            name="interview_date"
-            value={formData.interview_date}
-            onChange={handleChange}
-            className="w-full border rounded-lg p-3"
-            required
-        />
+                <div>
+                   
 
-        <input
-            type="time"
-            name="interview_time"
-            value={formData.interview_time}
-            onChange={handleChange}
-            className="w-full border rounded-lg p-3"
-            required
-        />
+                    <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
 
-        <input
-            type="number"
-            name="interview_duration"
-            placeholder="Duration (minutes)"
-            value={formData.interview_duration}
-            onChange={handleChange}
-            className="w-full border rounded-lg p-3"
-            required
-        />
+                            Candidate
 
-        <select
-            name="status"
-            value={formData.status}
-            onChange={handleChange}
-            className="w-full border rounded-lg p-3"
-        >
-            <option>Scheduled</option>
-            <option>Completed</option>
-            <option>Cancelled</option>
+                        </label>
+                        <select
+                            name="candidate"
+                            value={formData.candidate}
+                            onChange={handleChange}
+                            className="w-full border rounded-lg p-3"
+                            required
+                        >
+                            <option value="">
+                                Select Candidate
+                            </option>
 
-        </select>
+                            {candidates.map(candidate => (
+                                <option
+                                    key={candidate.id}
+                                    value={candidate.id}
+                                >
+                                    {candidate.name}
+                                </option>
+                            ))}
 
-        <textarea
-            name="notes"
-            placeholder="Notes"
-            rows="3"
-            value={formData.notes}
-            onChange={handleChange}
-            className="w-full border rounded-lg p-3"
-        />
+                        </select>
 
-        <div className="flex justify-end">
-            <button
-                type="submit"
-                className="bg-blue-600 text-white px-6 py-2 rounded-lg"
-            >
-                {interview ? "update Interview" : "Schedule Interview"}
+                    </div>
 
-            </button>
+                </div>
 
-        </div>
+                <div>
+                    <label>
+                        Interviewer
+                    </label>
+                    <input
+                        type="text"
+                        name="interviewer"
+                        placeholder=" Enter Interviewer name"
+                        value={formData.interviewer}
+                        onChange={handleChange}
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Interview Date
+                    </label>
+
+
+                    <input
+                        type="date"
+                        name="interview_date"
+                        value={formData.interview_date}
+                        onChange={handleChange}
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label className="block-text-sm font-medium text-gray-700 mb-2">
+                        Interview Time
+                    </label>
+
+                    <input
+                        type="time"
+                        name="interview_time"
+                        value={formData.interview_time}
+                        onChange={handleChange}
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Duration(minutes)
+                    </label>
+
+                    <input
+                        type="number"
+                        name="interview_duration"
+                        placeholder="Duration (minutes)"
+                        value={formData.interview_duration}
+                        onChange={handleChange}
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    />
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Status
+                    </label>
+                    <select
+                        name="status"
+                        value={formData.status}
+                        onChange={handleChange}
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option>Scheduled</option>
+                        <option>Completed</option>
+                        <option>Cancelled</option>
+
+                    </select>
+
+                </div>
+
+                <div className="md:col-span-2">
+
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Notes
+                    </label>
+
+                    <textarea
+                        name="notes"
+                        placeholder="Additional notes(optional)"
+                        rows="3"
+                        value={formData.notes}
+                        onChange={handleChange}
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+
+                </div>
+
+            </div>
+
+            <div className="md:col-span-2 flex justify-end pt-2">
+                <button
+                    type="submit"
+                    className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2.5 rounded-lg transition">
+                    {interview ? "Update Interview" : "Schedule Interview"}
+
+                </button>
+
+            </div>
 
 
 

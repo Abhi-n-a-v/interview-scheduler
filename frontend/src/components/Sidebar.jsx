@@ -1,4 +1,4 @@
-import {  Link  } from "react-router-dom";
+import {  NavLink  } from "react-router-dom";
 import{
     FaHome,
     FaUsers,
@@ -7,39 +7,71 @@ import{
 
 function SideBar() {
     return(
-       <div className="w-64 bg-slate-900 text-white min-h-screen p-6">
+       <div className="w-64 bg-slate-800 text-white min-h-screen shadow-lg">
 
-        <h2 className="text-xl font-bold mb-8">
-            Menu
-        </h2>
-        <nav className="space-y-5">
+        <div className="p-6 border-b border-slate-700">
 
-            <Link
-                className="flex items-center gap-3 hover:text-blue-400"
+            <h2 className="text-2xl font bold">
+                Interview Scheduler
+            </h2>
+
+            <p className="tect-sm text-slate-400 mt-1">
+                Recruitment Dashboard
+            </p>
+
+        </div>
+        <nav className=" p-4 space-y-2">
+
+            <NavLink
                 to="/"
+                end
+                className={({isActive}) =>
+                    `flex items-center gap-3 px-4 py-3 rounded-lg transition ${
+                        isActive
+                            ? "bg-blue-600 text-white"
+                            : "text-slate-300 hover:bg-slate-700 hover:text-white"
+                    }`
+                }
+
             >
                 <FaHome/>
                 Dashboard
             
-            </Link>
+            </NavLink>
 
-             <Link
-                className="flex items-center gap-3 hover:text-blue-400"
+             <NavLink
+               
                 to="/candidates"
+                end
+                className={({isActive}) =>
+                    `flex items-center gap-3 px-4 py-3 rounded-lg transition ${
+                        isActive
+                            ? "bg-blue-600 text-white"
+                            : "text-slate-300 hover:bg-slate-700 hover:text-white"
+                    }`
+                }
             >
                 <FaUsers/>
                Candidates
             
-            </Link>
+            </NavLink>
 
-             <Link
-                className="flex items-center gap-3 hover:text-blue-400"
+             <NavLink
+                
                 to="/interviews"
+                end
+                className={({isActive}) =>
+                    `flex items-center gap-3 px-4 py-3 rounded-lg transition ${
+                        isActive
+                            ? "bg-blue-600 text-white"
+                            : "text-slate-300 hover:bg-slate-700 hover:text-white"
+                    }`
+                }
             >
                 <FaCalendarAlt/>
                 Interviews
             
-            </Link>
+            </NavLink>
 
           
 

@@ -1,11 +1,53 @@
+from rest_framework.decorators import action
 from rest_framework import viewsets
+from rest_framework.response import Response
+from rest_framework import status
+from django_filters.rest_framework import DjangoFilterBackend
 
-from .models import Interview
-from .serializers import InterviewSerializer
+from .models import Interview,InterviewAuditLog
+from .serializers import( InterviewSerializer,InterviewStatusSerializer,InterviewAuditLogSerializer)
 
 class InterviewViewSet(viewsets.ModelViewSet):
     
     queryset=Interview.objects.all()
     serializer_class=InterviewSerializer
+    
+    filter_backends =[DjangoFilterBackend]
+    filterset_fields=["status"]
+    
+    @action(detail=True,methods=["patch"],url_path="status")
+    def update_status(self,request,pk=None):
+        interview=self.get_object()
+        
+        serializer = InterviewStatusSerializer(
+            interview,
+            data=request.data,
+            partial=True
+        )
+        
+        serializer.is_valid(raise_exception=True)
+        
+        old_status=interview.status
+        
+        serializer.save()
+        
+        InterviewAuditLog.objects.create(
+            interview=interview,
+            old_status=old_status,
+            new_status=interview.status
+        )
+        
+        return Response(
+            InterviewSerializer(interview).data,
+            status=status.HTTP_200_OK
+        )
 
-# Create your views here.
+    @action(detail=True,methods=["get"],url_path="audit")
+    def audit_logs(self,request,pk=None):
+        Interview=self.get_object()
+        
+        logs=Interview.audit_logs.all().order_by("-changed_at")
+        
+        serializer=InterviewAuditLogSerializer(logs,many=True)
+        
+        return Response(serializer.data)

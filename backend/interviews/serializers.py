@@ -2,7 +2,7 @@ from datetime import datetime,timedelta
 
 from rest_framework import serializers
 
-from .models import Interview
+from .models import Interview,InterviewAuditLog
 from candidates.serializers import CandidateSerializer
 
 
@@ -35,7 +35,16 @@ class InterviewSerializer(serializers.ModelSerializer):
             
     
     def validate(self,data):
-        duration =data["Interview_duration"]
+        
+        current_status=self.instance.status if self.instance else "Scheduled"
+        
+        new_status=data.get("status",current_status)
+        
+        if current_status in ["Completed","Cancelled"] and new_status !=current_status:
+            raise serializers.ValidationError({
+                "status":f"Interview is already {current_status.lower()} and cannot be changed"
+            })
+        duration =data["interview_duration"]
         
         if duration < 30:
             raise serializers.ValidationError({
@@ -97,3 +106,29 @@ class InterviewSerializer(serializers.ModelSerializer):
         )  
         
         return data  
+    
+class InterviewStatusSerializer(serializers.ModelSerializer):
+    
+        class Meta:
+            model=Interview
+            fields=["status"]
+            
+        def validate_status(self,value):
+            current_status = self.instance.status
+            
+            if current_status in["Completed","Cancelled"]:
+                raise serializers.ValidationError(
+                    f"Interview is already {current_status.lower()} and cannot be changed."
+                )   
+            
+            if value not in["Completed","Cancelled"]:
+                raise serializers.ValidationError(
+                    "Scheduled interviews can only be marked as Completed or Cancelled"
+                )
+            
+            return value        
+        
+class InterviewAuditLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model=InterviewAuditLog
+        fields="__all__"
