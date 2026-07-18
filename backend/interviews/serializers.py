@@ -2,9 +2,9 @@ from datetime import datetime,timedelta
 
 from rest_framework import serializers
 
-from .models import Interview,InterviewAuditLog
+from .models import Interview,InterviewAuditLog, NotificationLog
 from candidates.serializers import CandidateSerializer
-
+from datetime import date
 
 class InterviewSerializer(serializers.ModelSerializer):
     
@@ -107,6 +107,13 @@ class InterviewSerializer(serializers.ModelSerializer):
         
         return data  
     
+    def validate_interview_date(self,value):
+        if value < date.today():
+            raise serializers.ValidationError(
+                "Interview date cannot be in the past."
+            )
+        return value    
+    
 class InterviewStatusSerializer(serializers.ModelSerializer):
     
         class Meta:
@@ -132,3 +139,21 @@ class InterviewAuditLogSerializer(serializers.ModelSerializer):
     class Meta:
         model=InterviewAuditLog
         fields="__all__"
+        
+        
+class NotificationLogSerializer(serializers.ModelSerializer):
+    candidate_name = serializers.CharField(
+        source="interview.candidate.name",
+        read_only=True
+    )     
+    
+    class Meta:
+        model=NotificationLog
+        fields =[
+            "id",
+            "candidate_name",
+            "candidate_email",
+            "message",
+            "status",
+            "sent_at",
+        ]

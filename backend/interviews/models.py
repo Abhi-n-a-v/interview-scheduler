@@ -58,4 +58,33 @@ class InterviewAuditLog(models.Model):
             f"{self.interview.id}: "
             f"{self.old_status} → {self.new_status} "
         )
+        
+
+class NotificationLog(models.Model):
+    STATUS_CHOICES =[
+        ("SUCCESS","success"),
+        ("FAILED","failed"),
+    ]        
+    
+    interview =models.ForeignKey(
+        Interview,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+        
+    )
+    
+    candidate_email =models.EmailField()
+    
+    message=models.TextField()
+    
+    status=models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        
+    )
+    
+    sent_at=models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.candidate_email}-{self.status}"
     

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "../api/axios";
+import toast from "react-hot-toast";
 
 function InterviewForm({ interview, onSuccess }) {
     const [candidates, setCandidates] = useState([]);
@@ -13,6 +14,8 @@ function InterviewForm({ interview, onSuccess }) {
         status: "Scheduled",
         notes: "",
     });
+
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         fetchCandidates();
@@ -50,6 +53,8 @@ function InterviewForm({ interview, onSuccess }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        setLoading(true)
+
         try {
             if (interview) {
                 await api.put(
@@ -63,17 +68,33 @@ function InterviewForm({ interview, onSuccess }) {
                 );
             }
 
+            toast.success(
+                interview ? "Interview updated successfully !" : "Interview scheduled successfully"
+            );
             onSuccess();
         }
         catch (error) {
-            console.log("Status:", error.response?.status);
-            console.log(error.response?.data.non_field_errors);
-            console.log(error.response?.data);
-            
-            alert("unable to schedule interview");
+            console.error(error);
 
+            const data = error.response?.data;
+
+            const message =
+                data?.non_field_errors?.[0] ||
+                data?.candidate?.[0] ||
+                data?.interviewer?.[0] ||
+                data?.interview_date?.[0] ||
+                data?.interview_duration?.[0] ||
+                data?.status?.[0] ||
+                "Unable to save interview.";
+
+            toast.error(message);
+        } finally {
+            setLoading(false);
         }
+
     };
+
+   
 
     return (
         <form
@@ -96,7 +117,7 @@ function InterviewForm({ interview, onSuccess }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
                 <div>
-                   
+
 
                     <div className="md:col-span-2">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -156,13 +177,14 @@ function InterviewForm({ interview, onSuccess }) {
                         name="interview_date"
                         value={formData.interview_date}
                         onChange={handleChange}
+                        min={new Date().toISOString().split("T")[0]}
                         className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         required
                     />
                 </div>
 
                 <div>
-                    <label className="block-text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
                         Interview Time
                     </label>
 
@@ -231,8 +253,19 @@ function InterviewForm({ interview, onSuccess }) {
             <div className="md:col-span-2 flex justify-end pt-2">
                 <button
                     type="submit"
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2.5 rounded-lg transition">
-                    {interview ? "Update Interview" : "Schedule Interview"}
+                    disabled={loading}
+                    className={`px-6 py-2.5 rounded-lg text-white font-medium transition ${loading
+                            ? "bg-gray-400 cursor-not-allowed"
+                            : "bg-blue-600 hover:bg-blue-700"
+                        }`}
+                >
+                    {loading
+                        ? "saving..."
+                        : interview
+                            ? "update Interview"
+                            : "Schedule Interview"
+
+                    }
 
                 </button>
 

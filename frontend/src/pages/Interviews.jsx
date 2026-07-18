@@ -5,7 +5,8 @@ import api from "../api/axios";
 import Layout from "../components/Layout";
 import Modal from "../components/Modal";
 import InterviewForm from "../components/InterviewForm";
-
+import ConfirmModal from "../components/ConfirmModal";
+import toast from "react-hot-toast";
 
 function Interviews() {
     const [interviews, setInterviews] = useState([]);
@@ -14,6 +15,8 @@ function Interviews() {
     const [statusFilter, setStatusFilter] = useState("");
     const [showHistory, setShowHistory] = useState(false);
     const [history, setHistory] = useState([]);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [interviewToDelete, setInterviewToDelete] = useState(null);
 
     useEffect(() => {
         fetchInterviews();
@@ -53,19 +56,43 @@ function Interviews() {
         }
     }
 
-    const deleteInterview = async (id) => {
-        if (!window.confirm("delete this interview?"))
-            return;
+    const deleteInterview = async () => {
+
 
         try {
-            await api.delete(`interviews/${id}/`);
+            await api.delete(`interviews/${interviewToDelete}/`);
+            toast.success("Interview deleted successully!");
             fetchInterviews();
         }
         catch (error) {
             console.error(error);
 
+            toast.error("Failed to delete interview.");
+
         }
+
+        setShowDeleteModal(false);
+        setInterviewToDelete(null);
     };
+
+    const updateStatus = async (id, status) => {
+        try {
+            await api.patch(`interviews/${id}/status/`, {
+                status,
+            });
+            toast.success("status updated successfully!");
+            fetchInterviews();
+        } catch (error) {
+            console.error(error);
+
+            const message =
+                error.response?.data?.status?.[0] ||
+                error.response?.data?.non_field_errors?.[0] ||
+                "Unable to update status.";
+
+            toast.error(message);
+        }
+    }
 
     return (
         <Layout>
@@ -78,7 +105,7 @@ function Interviews() {
                     </h1>
                     <p className="text-gray-500 mt-1">
 
-                        Schedule anf manage Candidate interviews
+                        Schedule and manage Candidate interviews
 
                     </p>
 
@@ -175,25 +202,43 @@ function Interviews() {
                                     </td>
 
                                     <td className="px-6 py-4 text-gray-700">
-                                        {interview.interview_date}
+                                        {new Date(interview.interview_date).toLocaleDateString("en-IN", {
+                                            day: "numeric",
+                                            month: "short",
+                                            year: "numeric",
+                                        })}
                                     </td>
 
                                     <td className="px-6 py-4 text-gray-700">
-                                        {interview.interview_time}
+                                        {new Date(`1970-01-01T${interview.interview_time}`).toLocaleTimeString("en-IN", {
+                                            hour: "numeric",
+                                            minute: "2-digit",
+                                            hour12: true,
+                                        })}
                                     </td>
 
                                     <td className="px-6 py-4 ">
-                                        <span
-                                            className={`px-3 py-1 rounded-full text-xs font-semibold ${interview.status === "Scheduled"
+                                        <select
+                                            value={interview.status}
+                                            disabled={
+                                                interview.status === "Completed" ||
+                                                interview.status === "Cancelled"
+                                            }
+                                            onChange={(e) =>
+                                                updateStatus(interview.id, e.target.value)
+                                            }
+                                            className={`px-3 py-1 rounded-full text-xs font-semibold border-none outline-none cursor-pointer ${interview.status === "Scheduled"
                                                 ? "bg-yellow-100 text-yellow-700"
                                                 : interview.status === "Completed"
                                                     ? "bg-green-100 text-green-700"
                                                     : "bg-red-100 text-red-700"
-
                                                 }`}
                                         >
-                                            {interview.status}
-                                        </span>
+
+                                            <option value="Scheduled">Scheduled</option>
+                                            <option value="Completed">Completed</option>
+                                            <option value="Cancelled">Cancelled</option>
+                                        </select>
 
 
                                     </td>
@@ -205,14 +250,17 @@ function Interviews() {
                                                     setSelectedInterview(interview);
                                                     setShowModal(true);
                                                 }}
-                                                className="text-blue=600"
+                                                className="text-blue-600"
                                             >
                                                 <FaEdit />
                                             </button>
 
                                             <button
-                                                onClick={() => deleteInterview(interview.id)}
-                                                className="text-red-600"
+                                                onClick={() => {
+                                                    setInterviewToDelete(interview.id);
+                                                    setShowDeleteModal(true);
+                                                }}
+                                                className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition"
                                             >
                                                 <FaTrash />
 
@@ -271,7 +319,7 @@ function Interviews() {
                         Interview Timeline
                     </p>
 
-                    {/* Scheduled Event */}
+                
 
                     <div className="border-l-4 border-yellow-400 bg-yellow-50 rounded-lg p-4 mb-4">
 
@@ -282,7 +330,11 @@ function Interviews() {
                             </span>
 
                             <span className="text-sm text-gray-500">
-                                {selectedInterview?.interview_date}
+                                {new Date(selectedInterview?.interview_date).toLocaleDateString("en-IN", {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                })}
                             </span>
 
                         </div>
@@ -291,15 +343,26 @@ function Interviews() {
 
                             <strong>Scheduled for:</strong>{" "}
 
-                            {selectedInterview?.interview_date}{" "}
+                            {new Date(selectedInterview?.interview_date).toLocaleDateString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                            })}{" "}
                             at{" "}
-                            {selectedInterview?.interview_time}
+                            {new Date(`1970-01-01T${selectedInterview?.interview_time}`).toLocaleTimeString(
+                                "en-IN",
+                                {
+                                    hour: "numeric",
+                                    minute: "2-digit",
+                                    hour12: true,
+                                }
+                            )}
 
                         </p>
 
                     </div>
 
-                    {/* Audit History */}
+                  
 
                     {history.length === 0 ? (
 
@@ -316,8 +379,8 @@ function Interviews() {
                                 <div
                                     key={log.id}
                                     className={`border-l-4 rounded-lg p-4 ${log.new_status === "Completed"
-                                            ? "border-green-500 bg-green-50"
-                                            : "border-red-500 bg-red-50"
+                                        ? "border-green-500 bg-green-50"
+                                        : "border-red-500 bg-red-50"
                                         }`}
                                 >
 
@@ -327,8 +390,8 @@ function Interviews() {
 
                                             <span
                                                 className={`px-3 py-1 rounded-full text-xs font-semibold ${log.new_status === "Completed"
-                                                        ? "bg-green-100 text-green-700"
-                                                        : "bg-red-100 text-red-700"
+                                                    ? "bg-green-100 text-green-700"
+                                                    : "bg-red-100 text-red-700"
                                                     }`}
                                             >
                                                 {log.new_status}
@@ -341,7 +404,11 @@ function Interviews() {
                                         </div>
 
                                         <span className="text-sm text-gray-500">
-                                            {new Date(log.changed_at).toLocaleDateString()}
+                                            {new Date(log.changed_at).toLocaleDateString("en-IN",{
+                                                day:"numeric",
+                                                month:"short",
+                                                year:"numeric",
+                                            })}
                                         </span>
 
                                     </div>
@@ -350,7 +417,14 @@ function Interviews() {
 
                                         <strong>{log.new_status} at:</strong>{" "}
 
-                                        {new Date(log.changed_at).toLocaleString()}
+                                        {new Date(log.changed_at).toLocaleString("en-IN",{
+                                            day:"numeric",
+                                            month:"short",
+                                            year:"numeric",
+                                            hour:"numeric",
+                                            minute:"2-digit",
+                                            hour12:true,
+                                        })}
 
                                     </p>
 
@@ -363,6 +437,18 @@ function Interviews() {
                     )}
 
                 </Modal>
+            )}
+
+            {showDeleteModal && (
+                <ConfirmModal
+                    title="Delete interview"
+                    message="Are you sure you want to delete this interview? This action cannot be undone."
+                    onConfirm={deleteInterview}
+                    onCancel={() => {
+                        setShowDeleteModal(false);
+                        setInterviewToDelete(null);
+                    }}
+                />
             )}
 
         </Layout>

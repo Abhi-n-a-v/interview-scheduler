@@ -5,6 +5,8 @@ import api from "../api/axios";
 import Layout from "../components/Layout";
 import CandidateForm from "../components/CandidateForm";
 import Modal from "../components/Modal";
+import ConfirmModal from "../components/ConfirmModal";
+import toast from "react-hot-toast";
 
 function Candidates() {
 
@@ -15,6 +17,8 @@ function Candidates() {
     const [skill, setSkill] = useState("");
     const [skills, setSkills] = useState([])
     const [experience, setExperience] = useState("");
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [candidateToDelete, setCandidateToDelete] = useState(null);
 
     const fetchSkills = async () => {
         try {
@@ -57,20 +61,20 @@ function Candidates() {
 
     const deleteCandidate = async (id) => {
 
-        if (!window.confirm("Delete this candidate?"))
-            return;
-
         try {
+            await api.delete(`candidates/${candidateToDelete}/`);
 
-            await api.delete(`candidates/${id}/`);
+            toast.success("candidate deleted successfully!");
 
             fetchCandidates();
 
         } catch (error) {
-
             console.error(error);
 
+            toast.error("Failed to delete candidate.");
         }
+
+        setShowDeleteModal(false);
 
     };
 
@@ -254,7 +258,12 @@ function Candidates() {
                                             </button>
 
                                             <button
-                                                onClick={() => deleteCandidate(candidate.id)}
+                                                onClick={() => {
+                                                 
+
+                                                    setCandidateToDelete(candidate.id);
+                                                    setShowDeleteModal(true);
+                                                }}
                                                 className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition"
                                             >
                                                 <FaTrash />
@@ -295,6 +304,14 @@ function Candidates() {
 
                 </Modal>
 
+            )}
+            {showDeleteModal && (
+                <ConfirmModal
+                    title="Delete Candidate"
+                    message="Are you sure you want to delete this candidate? This action cannot be undone."
+                    onConfirm={deleteCandidate}
+                    onCancel={() => setShowDeleteModal(false)}
+                />
             )}
 
         </Layout>

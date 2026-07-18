@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "../api/axios";
+import toast from "react-hot-toast"
 
 function CandidateForm({ candidate, onSuccess }) {
     const [formData, setFormData] = useState({
@@ -42,8 +43,12 @@ function CandidateForm({ candidate, onSuccess }) {
         try {
             if (candidate) {
                 await api.put(`candidates/${candidate.id}/`, payload);
+
+                toast.success("Candidate updated successfully!");
             } else {
                 await api.post("candidates/", payload);
+
+                toast.success("Candidate added successfully!");
             }
 
             setFormData({
@@ -55,14 +60,20 @@ function CandidateForm({ candidate, onSuccess }) {
             });
 
             onSuccess();
+
         } catch (error) {
             console.error(error);
 
-            alert(
-                candidate
+            const errorMessage =
+                error.response?.data?.detail ||
+                Object.values(error.response?.data || {})
+                    .flat()
+                    .join(", ") ||
+                (candidate
                     ? "Failed to update candidate."
-                    : "Failed to add candidate."
-            );
+                    : "Failed to add candidate.");
+
+            toast.error(errorMessage);
         }
     };
 
